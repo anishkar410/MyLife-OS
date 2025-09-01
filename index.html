@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Life OS Pro+ — Advanced Local App</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#121936; --muted:#93a1c9; --text:#e8ecff; --accent:#7aa2ff;
+    --good:#43d39e; --warn:#ffb020; --danger:#ff6b6b; --input:#0e1530; --border:rgba(255,255,255,.10);
+    --shadow:0 10px 30px rgba(0,0,0,.25);
+  }
+  .theme-kawaii{ --bg:#fff5fb; --card:#ffffff; --muted:#a16b8a; --text:#3b2240; --accent:#ff74b7; --input:#fff0f7; --border:rgba(255,116,183,.35); --shadow:0 14px 40px rgba(255,116,183,.15) }
+  .theme-minimal{ --bg:#f7f9ff; --card:#ffffff; --muted:#6a6f85; --text:#1d2333; --accent:#3a6cff; --input:#f0f3fb; --border:rgba(0,0,0,.08); --shadow:0 8px 20px rgba(0,0,0,.08) }
+  .theme-amoled{ --bg:#000; --card:#0a0a0a; --muted:#9aa3b2; --text:#eaeef7; --accent:#5aa2ff; --input:#0d0d0d; --border:rgba(255,255,255,.08) }
+  *{box-sizing:border-box} html,body{height:100%} body{margin:0;background:linear-gradient(180deg,var(--bg),#0c1430);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,'Noto Sans','Helvetica Neue',Arial;color:var(--text)}
+  .container{max-width:1220px;margin:0 auto;padding:24px}
+  .app-title{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .brand{font-weight:900;letter-spacing:.3px;font-size:26px}
+  .pill{padding:6px 10px;border-radius:999px;background:rgba(122,162,255,.15);border:1px solid rgba(122,162,255,.35);color:#cfe0ff;font-size:12px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tab{cursor:pointer;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--muted)}
+  .tab.active{background:rgba(122,162,255,.15);color:var(--text);border-color:rgba(122,162,255,.35)}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+  input,select,textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--input);color:var(--text)}
+  label{font-size:12px;color:var(--muted)}
+  .btn{cursor:pointer;padding:10px 14px;border-radius:12px;background:linear-gradient(180deg,#86a8ff,#6a8bff);color:#0a0f25;border:0;font-weight:700}
+  .btn.secondary{background:#1a244b;border:1px solid var(--border);color:#cfe0ff}
+  .grid{display:grid;gap:12px}
+  .grid-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--input)}
+  .item.done{opacity:.55;text-decoration:line-through}
+  .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .small{font-size:12px;color:var(--muted)}
+  .cal-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:10px}
+  .cal-cell{aspect-ratio:1;border-radius:12px;border:1px solid var(--border);display:flex;flex-direction:column;justify-content:space-between;padding:8px;background:var(--input)}
+  .cal-cell .d{font-weight:800}
+  .cal-cell .ev{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cal-cell.today{border-color:var(--accent);box-shadow:0 0 0 1.5px rgba(122,162,255,.35) inset}
+  .timer{font-size:42px;font-weight:900;text-align:center}
+  .heat{display:grid;grid-template-columns:repeat(7,14px);gap:4px}
+  .heat div{width:14px;height:14px;border-radius:3px;background:#1e2a55;border:1px solid var(--border)}
+  .heat div.on{background:#59d68c}
+  .badge{font-size:10px;padding:3px 6px;border-radius:6px;border:1px solid var(--border)}
+  .warning{color:var(--warn)}
+  @media (max-width:900px){.grid-4{grid-template-columns:repeat(2,1fr)} .grid-3{grid-template-columns:repeat(2,1fr)} .grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="app-title">
+    <span class="brand">Life OS Pro+</span>
+    <span class="pill">Calendar • Tasks • Meds • Health • Habits • Journal • Reminders</span>
+    <div class="right">
+      <select id="themeSel">
+        <option value="default">Aurora</option>
+        <option value="kawaii">Cute/Kawaii</option>
+        <option value="minimal">Minimal Light</option>
+        <option value="amoled">AMOLED Dark</option>
+      </select>
+      <button id="notifBtn" class="btn secondary">Enable Notifications</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="reminderCenter" class="card" style="display:none;margin-top:12px"></div>
+  <div id="view"></div>
+  <div class="card small" style="margin-top:12px">Local-first (no server). Data stays in your browser. Export/Import in Settings. You can host online later for sync.</div>
+</div>
+
+<script>
+/* ===== Storage & Theme ===== */
+const KEY="lifeos_pro_plus_v1";
+let S = JSON.parse(localStorage.getItem(KEY)||"{}");
+if(!S.user){
+  S={
+    user:{name:"",theme:"default"},
+    calendar:[], // {id,title,date:'YYYY-MM-DD',time:'HH:MM',desc,tag,repeat:'none|daily|weekly',repeatUntil:'YYYY-MM-DD'}
+    tasks:[],    // {id,title,notes,link,due,completed,priority}
+    meds:[],     // {id,name,dose,times[],start,end,active,logs:{},notes}
+    health:{steps:0,cal:0,goalSteps:8000,goalCal:500},
+    timetable:[],// {id,day:1..7,start,end,course,location}
+    habits:[], habitLogs:{}, // logs[habitId][YYYY-MM-DD]=true
+    journal:{}, // {date:{content,mood}}
+    reminderQueue:[] // {id,type:'task|med',title,when:ISO,meta:{},snoozed:false}
+  }; save();
+}
+applyTheme(S.user.theme||"default");
+document.getElementById("themeSel").value = S.user.theme||"default";
+document.getElementById("themeSel").onchange = (e)=>{ S.user.theme=e.target.value; save(); applyTheme(S.user.theme); };
+
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+function applyTheme(t){ document.body.className=""; if(t!=="default") document.body.classList.add("theme-"+t); }
+function uid(){ return Math.random().toString(36).slice(2,9) }
+function fmtDate(d){ return new Date(d).toISOString().slice(0,10) }
+function today(){ return fmtDate(new Date()) }
+function tnow(){ return new Date().toTimeString().slice(0,5) }
+function el(tag,attrs={},html=""){ const e=document.createElement(tag); Object.assign(e,attrs); e.innerHTML=html; return e; }
+
+/* ===== Tabs ===== */
+const tabs=[
+  {id:"today",label:"Today"},
+  {id:"calendar",label:"Calendar"},
+  {id:"tasks",label:"Tasks"},
+  {id:"meds",label:"Meds"},
+  {id:"habits",label:"Habits"},
+  {id:"journal",label:"Journal"},
+  {id:"health",label:"Health"},
+  {id:"settings",label:"Settings"}
+];
+let active=localStorage.getItem("tab")||"today";
+function setTab(id){ active=id; localStorage.setItem("tab",id); render(); }
+function renderTabs(){
+  const t=document.getElementById("tabs"); t.innerHTML="";
+  tabs.forEach(x=>{ const b=el("button",{className:"tab"+(x.id===active?" active":""),onclick:()=>setTab(x.id)},x.label); t.appendChild(b) });
+}
+
+/* ===== Natural language parser for due times ===== */
+function parseWhen(s){
+  if(!s) return "";
+  s=s.trim().toLowerCase();
+  const now=new Date();
+  let d=new Date(now);
+  // keywords
+  if(s.includes("tomorrow") || s.includes("tmr")) d.setDate(d.getDate()+1);
+  if(s.includes("today")) {/* same */}
+  // weekday names
+  const wd=["sun","mon","tue","wed","thu","fri","sat"];
+  for(let i=0;i<7;i++){ if(s.includes(wd[i])){ const delta=(i-now.getDay()+7)%7; d.setDate(now.getDate()+delta); } }
+  // time hh:mm or h am/pm
+  let hh=18, mm=0; // default 6pm if only date word
+  const m1=s.match(/(\d{1,2}):(\d{2})/);
+  const m2=s.match(/(\d{1,2})\s*(am|pm)/);
+  if(m1){ hh=parseInt(m1[1]); mm=parseInt(m1[2]); }
+  else if(m2){ hh=parseInt(m2[1]); if(m2[2]==="pm"&&hh<12) hh+=12; if(m2[2]==="am"&&hh===12) hh=0; }
+  else { const m3=s.match(/\b(\d{1,2})\b/); if(m3){ hh=parseInt(m3[1]); if(hh<8) hh+=12; } }
+  d.setHours(hh,mm,0,0);
+  return d.toISOString();
+}
+
+/* ===== Calendar helpers: expanding repeats ===== */
+function expandEventsForMonth(y,m){
+  const first=new Date(y,m,1); const last=new Date(y,m+1,0);
+  const list=[];
+  S.calendar.forEach(ev=>{
+    const baseDate=new Date(ev.date+"T00:00:00");
+    const until= ev.repeat!=="none" && ev.repeatUntil ? new Date(ev.repeatUntil+"T23:59:59") : last;
+    function pushIfIn(d){
+      if(d<first||d>last) return;
+      const dateStr=fmtDate(d);
+      list.push({id:ev.id,title:ev.title,date:dateStr,time:ev.time||"",tag:ev.tag});
+    }
+    if(ev.repeat==="none"||!ev.repeat){
+      pushIfIn(baseDate);
+    } else if(ev.repeat==="daily"){
+      for(let d=new Date(Math.max(first,baseDate)); d<=Math.min(last,until); d.setDate(d.getDate()+1)) pushIfIn(new Date(d));
+    } else if(ev.repeat==="weekly"){
+      // step to the first occurrence in month
+      let start=new Date(baseDate);
+      while(start<first) start.setDate(start.getDate()+7);
+      for(let d=new Date(start); d<=Math.min(last,until); d.setDate(d.getDate()+7)) pushIfIn(new Date(d));
+    }
+  });
+  return list;
+}
+
+/* ===== Today view ===== */
+function renderToday(){
+  const c=el("div",{className:"grid grid-3"});
+  // greeting
+  const medsDueToday = S.meds.filter(m => m.active && today()>=m.start && today()<=m.end);
+  const box=el("div",{className:"card"},`
+    <div class="small">Hi ${S.user.name||"there"} 👋</div>
+    <div style="font-size:22px;font-weight:800">Today • ${today()}</div>
+    <div class="small">Meds scheduled today: <b>${medsDueToday.length}</b></div>
+  `);
+  c.appendChild(box);
+
+  // tasks due today + quick add
+  const due=S.tasks.filter(t=> !t.completed && t.due && fmtDate(t.due)===today()).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,6);
+  const tasks=el("div",{className:"card"},`
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800">Tasks due today</div>
+      <button class="btn secondary" id="quickAdd">Quick add</button>
+    </div>
+    <div class="small">Hint: type "finish lab tmr 6pm" or "math hw fri 20:00".</div>
+  `);
+  const list=el("div",{className:"list"});
+  due.forEach(t=>{
+    const it=el("div",{className:"item"},`
+      <input type="checkbox" ${t.completed?"checked":""}>
+      <div style="flex:1"><b>${t.title}</b> ${t.link?`<a href="${t.link}" target="_blank" class="small">[link]</a>`:""} <div class="small">Due ${new Date(t.due).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div></div>
+    `);
+    it.querySelector("input").onchange=(e)=>{ t.completed=e.target.checked; save(); render(); };
+    list.appendChild(it);
+  });
+  tasks.appendChild(list);
+  tasks.querySelector("#quickAdd").onclick=()=>{
+    const text=prompt("Task (e.g., 'finish ML report tmr 6pm')"); if(!text) return;
+    const when=parseWhen(text);
+    const link = prompt("Attachment URL (optional):","")||"";
+    S.tasks.push({id:uid(),title:text,notes:"",link, due:when,completed:false,priority:"MEDIUM"}); save(); render();
+  };
+  c.appendChild(tasks);
+
+  // health
+  const health=el("div",{className:"card"},`
+    <div style="font-weight:800">Health</div>
+    <div class="row">
+      <div><div class="small">Steps</div><div style="font-size:26px;font-weight:900">${S.health.steps}</div></div>
+      <div><div class="small">Calories</div><div style="font-size:26px;font-weight:900">${S.health.cal}</div></div>
+    </div>
+  `);
+  c.appendChild(health);
+  return c;
+}
+
+/* ===== Calendar ===== */
+function renderCalendar(){
+  const wrap=el("div",{className:"card"});
+  const now=new Date(); const y=now.getFullYear(), m=now.getMonth();
+  const head=el("div",{className:"cal-head"});
+  head.innerHTML = `<div><div style="font-size:20px;font-weight:800">${now.toLocaleString(undefined,{month:'long'})} ${y}</div><div class="small">Click day to add event. Repeats supported.</div></div>
+  <div class="row">
+    <button class="btn secondary" id="addEvt">Add event</button>
+    <button class="btn secondary" id="exportICS">Export .ics</button>
+  </div>`;
+  wrap.appendChild(head);
+
+  const grid=el("div",{className:"cal-grid"});
+  ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(d=>grid.appendChild(el("div",{className:"small"},d)));
+  const startDay=(new Date(y,m,1).getDay()+6)%7;
+  for(let i=0;i<startDay;i++) grid.appendChild(el("div",{className:"cal-cell",style:"visibility:hidden"}));
+  const daysInMonth=new Date(y,m+1,0).getDate();
+  const monthEv=expandEventsForMonth(y,m);
+  for(let day=1; day<=daysInMonth; day++){
+    const cell=el("div",{className:"cal-cell"});
+    const dateStr=new Date(y,m,day).toISOString().slice(0,10);
+    if(dateStr===today()) cell.classList.add("today");
+    const evts=monthEv.filter(e=>e.date===dateStr);
+    cell.innerHTML = `<div class="d">${day}</div>
+      <div>${evts.slice(0,3).map(e=>`<div class="ev">• ${e.time?e.time+" ":""}${e.title}</div>`).join("")}${evts.length>3?`<div class="ev">+${evts.length-3} more</div>`:""}</div>`;
+    cell.onclick=()=>addEventModal(dateStr);
+    grid.appendChild(cell);
+  }
+  wrap.appendChild(grid);
+
+  wrap.querySelector("#addEvt").onclick=()=>addEventModal(today());
+  wrap.querySelector("#exportICS").onclick=exportICS;
+  return wrap;
+}
+function addEventModal(date){
+  const title=prompt(`New event on ${date} — title:`); if(!title) return;
+  const time=prompt("Time (HH:MM) optional:","")||"";
+  const repeat = (prompt("Repeat? none/daily/weekly","none")||"none").toLowerCase();
+  const repeatUntil = repeat!=="none" ? (prompt("Repeat until (YYYY-MM-DD):", date)||date) : "";
+  const desc=prompt("Notes/description optional:","")||"";
+  S.calendar.push({id:uid(),title,date,time:time.slice(0,5),desc,repeat,repeatUntil,tag:""}); save(); render();
+}
+function exportICS(){
+  function icsDate(ts){ const d=new Date(ts); return d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z"; }
+  let ics="BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//LifeOSProPlus//EN\n";
+  S.calendar.forEach(e=>{
+    const dtStart = e.time ? (e.date+"T"+e.time+":00Z") : (e.date+"T00:00:00Z");
+    const dtEnd = e.time ? (e.date+"T"+e.time+":00Z") : (e.date+"T01:00:00Z");
+    ics+=`BEGIN:VEVENT\nUID:${e.id}@lifeos\nDTSTAMP:${icsDate(new Date())}\nDTSTART:${dtStart.replace(/[-:]/g,"")}\nDTEND:${dtEnd.replace(/[-:]/g,"")}\nSUMMARY:${e.title}\nDESCRIPTION:${(e.desc||"").replace(/\n/g,"\\n")}\nEND:VEVENT\n`;
+  });
+  ics+="END:VCALENDAR";
+  const blob=new Blob([ics],{type:"text/calendar"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="lifeos_events.ics"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+
+/* ===== Tasks ===== */
+function renderTasks(){
+  const card=el("div",{className:"card"});
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800">Tasks</div>
+      <div class="row">
+        <button class="btn secondary" id="quick">Quick add</button>
+        <button class="btn secondary" id="add">Add</button>
+      </div>
+    </div>
+    <div class="small">Quick add understands phrases like "tomorrow 7pm" or "fri 18:00".</div>`;
+  const list=el("div",{className:"list"});
+  S.tasks.sort((a,b)=> (a.completed?1:0)-(b.completed?1:0) || (a.due||"").localeCompare(b.due||""));
+  S.tasks.forEach(t=>{
+    const it=el("div",{className:"item"+(t.completed?" done":"")},`
+      <input type="checkbox" ${t.completed?"checked":""}>
+      <div style="flex:1">
+        <b>${t.title}</b> ${t.link?`<a class="small" target="_blank" href="${t.link}">[link]</a>`:""}
+        ${t.notes?`<div class="small">${t.notes}</div>`:""}
+        <div class="small">Due: ${t.due?new Date(t.due).toLocaleString():"—"}</div>
+      </div>
+      <div class="right">
+        <select data-p="${t.id}">
+          ${["LOW","MEDIUM","HIGH","URGENT"].map(p=>`<option ${t.priority===p?"selected":""}>${p}</option>`).join("")}
+        </select>
+        <button class="btn secondary" data-e="${t.id}">Edit</button>
+        <button class="btn secondary" data-d="${t.id}">Delete</button>
+      </div>`);
+    it.querySelector("input").onchange=(e)=>{ t.completed=e.target.checked; save(); render(); };
+    it.querySelector("[data-d]").onclick=()=>{ S.tasks=S.tasks.filter(x=>x.id!==t.id); save(); render(); };
+    it.querySelector("[data-e]").onclick=()=>{
+      const title=prompt("Title:",t.title)||t.title;
+      const notes=prompt("Notes:",t.notes||"")||t.notes||"";
+      const link=prompt("Attachment URL:",t.link||"")||"";
+      const due=prompt("Due (YYYY-MM-DDTHH:MM) or blank:",t.due||"")||"";
+      Object.assign(t,{title,notes,link,due}); save(); render();
+    };
+    it.querySelector("select").onchange=(e)=>{ t.priority=e.target.value; save(); };
+    list.appendChild(it);
+  });
+  card.appendChild(list);
+  card.querySelector("#add").onclick=()=>{
+    const title=prompt("Task title:"); if(!title) return;
+    const notes=prompt("Notes (optional):","")||"";
+    const link=prompt("Attachment URL (optional):","")||"";
+    const due=prompt("Due (YYYY-MM-DDTHH:MM) (optional):","")||"";
+    const priority=prompt("Priority LOW/MEDIUM/HIGH/URGENT:","MEDIUM")||"MEDIUM";
+    S.tasks.push({id:uid(),title,notes,link,due,completed:false,priority}); save(); render();
+  };
+  card.querySelector("#quick").onclick=()=>{
+    const text=prompt("e.g., 'finish lab tmr 6pm'"); if(!text) return;
+    const when=parseWhen(text);
+    S.tasks.push({id:uid(),title:text,notes:"",link:"",due:when,completed:false,priority:"MEDIUM"}); save(); render();
+  };
+  return card;
+}
+
+/* ===== Meds (with adherence stats) ===== */
+function renderMeds(){
+  const card=el("div",{className:"card"});
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800">Medicines</div>
+      <button class="btn secondary" id="add">Add</button>
+    </div>
+    <div class="small">Reminders appear at exact times. Snooze in Reminder Center below header.</div>`;
+  const list=el("div",{className:"list"});
+  S.meds.forEach(m=>{
+    const stats7 = adherence(m,7), stats30 = adherence(m,30);
+    const it=el("div",{className:"item"},`
+      <div style="flex:1">
+        <b>${m.name}</b> <span class="small">${m.dose||""}</span> ${!m.active?`<span class="badge warning">inactive</span>`:""}
+        <div class="small">Period: ${m.start} → ${m.end} | Times: ${m.times.join(", ")}</div>
+        <div class="small">Adherence: 7d ${stats7}% • 30d ${stats30}%</div>
+      </div>
+      <div class="right">
+        <button class="btn secondary" data-t="${m.id}">Mark taken now</button>
+        <button class="btn secondary" data-e="${m.id}">Edit</button>
+        <button class="btn secondary" data-d="${m.id}">Delete</button>
+      </div>`);
+    it.querySelector("[data-t]").onclick=()=>{
+      const d=today(); const ts=new Date().toISOString();
+      m.logs=m.logs||{}; if(!m.logs[d]) m.logs[d]=[]; m.logs[d].push(ts); save(); render();
+    };
+    it.querySelector("[data-e]").onclick=()=>{
+      const name=prompt("Name:",m.name)||m.name;
+      const dose=prompt("Dose:",m.dose||"")||m.dose||"";
+      const times=(prompt("Times comma HH:MM:",m.times.join(", "))||m.times.join(", ")).split(",").map(s=>s.trim()).filter(Boolean);
+      const start=prompt("Start YYYY-MM-DD:",m.start)||m.start;
+      const end=prompt("End YYYY-MM-DD:",m.end)||m.end;
+      const notes=prompt("Notes:",m.notes||"")||m.notes||"";
+      const active=confirm("Active? OK=yes, Cancel=no");
+      Object.assign(m,{name,dose,times,start,end,notes,active}); save(); render();
+    };
+    it.querySelector("[data-d]").onclick=()=>{ S.meds=S.meds.filter(x=>x.id!==m.id); save(); render(); };
+    list.appendChild(it);
+  });
+  card.appendChild(list);
+  card.querySelector("#add").onclick=()=>{
+    const name=prompt("Medicine name:"); if(!name) return;
+    const dose=prompt("Dose (e.g., 1 tab):","")||"";
+    const times=(prompt("Times comma (HH:MM):","08:00, 20:00")||"").split(",").map(s=>s.trim()).filter(Boolean);
+    const start=prompt("Start date (YYYY-MM-DD):",today())||today();
+    const end=prompt("End date (YYYY-MM-DD):",today())||today();
+    const notes=prompt("Notes:","")||"";
+    S.meds.push({id:uid(),name,dose,times,start,end,active:true,logs:{},notes}); save(); render();
+  };
+  return card;
+}
+function adherence(m,days){
+  const logs=m.logs||{}; const end=new Date(); const start=new Date(); start.setDate(end.getDate()-days+1);
+  let planned=0, taken=0;
+  for(let d=new Date(start); d<=end; d.setDate(d.getDate()+1)){
+    const ds=fmtDate(d);
+    if(ds>=m.start && ds<=m.end) planned += (m.times||[]).length;
+    taken += (logs[ds]||[]).length;
+  }
+  return planned? Math.round(100*taken/planned) : 0;
+}
+
+/* ===== Habits with heatmap ===== */
+function renderHabits(){
+  const card=el("div",{className:"card"});
+  card.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font-weight:800">Habits</div>
+      <button class="btn secondary" id="add">Add</button>
+    </div>`;
+  const list=el("div",{className:"list"});
+  S.habits.forEach(h=>{
+    const heat=el("div",{className:"heat"});
+    // last 28 days grid
+    for(let i=27;i>=0;i--){
+      const d=new Date(); d.setDate(d.getDate()-i); const key=fmtDate(d);
+      const dot=el("div",{className: (S.habitLogs[h.id]&&S.habitLogs[h.id][key])?"on":""});
+      heat.appendChild(dot);
+    }
+    const it=el("div",{className:"item"},`
+      <div style="flex:1"><b>${h.emoji||"✅"} ${h.name}</b><div class="small">Tap 'Done today' to keep streak alive</div></div>
+      <div class="right">
+        <button class="btn secondary" data-done="${h.id}">Done today</button>
+        <button class="btn secondary" data-del="${h.id}">Delete</button>
+      </div>`);
+    it.appendChild(heat);
+    it.querySelector("[data-done]").onclick=()=>{ const k=today(); S.habitLogs[h.id]=S.habitLogs[h.id]||{}; S.habitLogs[h.id][k]=true; save(); render(); };
+    it.querySelector("[data-del]").onclick=()=>{ S.habits=S.habits.filter(x=>x.id!==h.id); delete S.habitLogs[h.id]; save(); render(); };
+    list.appendChild(it);
+  });
+  card.appendChild(list);
+  card.querySelector("#add").onclick=()=>{
+    const name=prompt("Habit name:"); if(!name) return;
+    const emoji=prompt("Emoji (optional):","🌸")||"🌸";
+    S.habits.push({id:uid(),name,emoji}); save(); render();
+  };
+  return card;
+}
+
+/* ===== Journal ===== */
+function renderJournal(){
+  const card=el("div",{className:"card grid",style:"gap:12px"});
+  const entry=S.journal[today()]||{content:"",mood:3};
+  card.innerHTML=`
+    <div style="font-weight:800">Journal • ${today()}</div>
+    <label>Mood (1-5) <input id="mood" type="number" min="1" max="5" value="${entry.mood}"></label>
+    <label>Notes <textarea id="content" rows="8" placeholder="How was your day?">${entry.content||""}</textarea></label>
+    <div class="row"><button class="btn" id="save">Save</button><button class="btn secondary" id="clear">Clear</button></div>`;
+  card.querySelector("#save").onclick=()=>{ S.journal[today()]={content:document.getElementById("content").value,mood:parseInt(document.getElementById("mood").value||3)}; save(); alert("Saved"); };
+  card.querySelector("#clear").onclick=()=>{ delete S.journal[today()]; save(); render(); };
+  return card;
+}
+
+/* ===== Health ===== */
+function renderHealth(){
+  const card=el("div",{className:"card grid grid-2"});
+  card.innerHTML=`
+    <div>
+      <div class="small">Steps</div>
+      <div style="font-size:28px;font-weight:900">${S.health.steps}</div>
+      <label>Update <input id="steps" type="number" value="${S.health.steps}"></label>
+      <button class="btn" id="savesteps">Save</button>
+    </div>
+    <div>
+      <div class="small">Calories</div>
+      <div style="font-size:28px;font-weight:900">${S.health.cal}</div>
+      <label>Update <input id="cal" type="number" value="${S.health.cal}"></label>
+      <button class="btn" id="savecal">Save</button>
+    </div>`;
+  card.querySelector("#savesteps").onclick=()=>{ S.health.steps=parseInt(document.getElementById("steps").value||0); save(); render(); };
+  card.querySelector("#savecal").onclick=()=>{ S.health.cal=parseInt(document.getElementById("cal").value||0); save(); render(); };
+  return card;
+}
+
+/* ===== Settings ===== */
+function renderSettings(){
+  const card=el("div",{className:"card grid grid-2"});
+  card.innerHTML=`
+    <div>
+      <div style="font-weight:800">Profile</div>
+      <label>Name <input id="name" value="${S.user.name||""}"></label>
+      <button class="btn" id="save">Save</button>
+    </div>
+    <div>
+      <div style="font-weight:800">Backup</div>
+      <button class="btn secondary" id="export">Export JSON</button>
+      <input type="file" id="import" accept="application/json" style="margin-left:8px">
+    </div>`;
+  card.querySelector("#save").onclick=()=>{ S.user.name=document.getElementById("name").value; save(); alert("Saved"); };
+  card.querySelector("#export").onclick=()=>{
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="lifeos_pro_plus_backup.json"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1200);
+  };
+  card.querySelector("#import").onchange=(e)=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=()=>{ try{ S=JSON.parse(r.result); save(); applyTheme(S.user.theme||"default"); render(); alert("Imported"); }catch(err){ alert("Invalid file"); } }; r.readAsText(f);
+  };
+  return card;
+}
+
+/* ===== Reminder Center with Snooze ===== */
+function showReminderCenter(){
+  const box=document.getElementById("reminderCenter");
+  const dueNow=S.reminderQueue.filter(r=> new Date(r.when)<=new Date());
+  if(dueNow.length===0){ box.style.display="none"; box.innerHTML=""; return; }
+  box.style.display="block";
+  box.innerHTML=`<div style="font-weight:800;margin-bottom:8px">Reminder Center</div>`;
+  dueNow.slice(0,5).forEach(r=>{
+    const row=el("div",{className:"item"},`
+      <div style="flex:1"><b>${r.title}</b> <span class="small">(${r.type})</span></div>
+      <div class="right">
+        <button class="btn secondary" data-s10="${r.id}">Snooze 10m</button>
+        <button class="btn secondary" data-s30="${r.id}">Snooze 30m</button>
+        <button class="btn secondary" data-s60="${r.id}">Snooze 60m</button>
+        <button class="btn" data-done="${r.id}">Done</button>
+      </div>`);
+    row.querySelector("[data-s10]").onclick=()=>snooze(r.id,10);
+    row.querySelector("[data-s30]").onclick=()=>snooze(r.id,30);
+    row.querySelector("[data-s60]").onclick=()=>snooze(r.id,60);
+    row.querySelector("[data-done]").onclick=()=>dismiss(r.id);
+    box.appendChild(row);
+  });
+}
+function snooze(id,mins){ const r=S.reminderQueue.find(x=>x.id===id); if(!r) return; r.when=new Date(Date.now()+mins*60000).toISOString(); r.snoozed=true; save(); showReminderCenter(); }
+function dismiss(id){ S.reminderQueue=S.reminderQueue.filter(x=>x.id!==id); save(); showReminderCenter(); }
+
+/* ===== Notification Engine ===== */
+async function ensureNotifs(){ if(!("Notification" in window)) return alert("Notifications not supported."); if(Notification.permission==="default"){ try{ await Notification.requestPermission(); }catch(e){} } }
+function notify(title,body){ if(!("Notification" in window)) return; if(Notification.permission==="granted"){ new Notification(title,{body}); } }
+function schedulerTick(){
+  const now=new Date(); const nowDate=fmtDate(now); const nowTime=tnow();
+  // tasks
+  S.tasks.forEach(t=>{
+    if(!t.due || t.completed) return;
+    const d=new Date(t.due);
+    if(fmtDate(d)===nowDate && d.toTimeString().slice(0,5)===nowTime){
+      notify("Task due: "+t.title, t.notes||"");
+      S.reminderQueue.push({id:uid(),type:"task",title:t.title,when:new Date().toISOString(),meta:{taskId:t.id}});
+    }
+  });
+  // meds
+  S.meds.forEach(m=>{
+    if(!m.active) return;
+    if(nowDate<m.start || nowDate>m.end) return;
+    (m.times||[]).forEach(tt=>{
+      if(tt===nowTime){
+        notify("Medicine: "+m.name, (m.dose?m.dose+" • ":"")+"Time: "+tt);
+        S.reminderQueue.push({id:uid(),type:"med",title:m.name+" "+(m.dose||""),when:new Date().toISOString(),meta:{medId:m.id,tt}});
+      }
+    });
+  });
+  save(); showReminderCenter();
+}
+setInterval(schedulerTick,20000);
+
+/* ===== Render ===== */
+function render(){
+  renderTabs(); showReminderCenter();
+  const v=document.getElementById("view"); v.innerHTML="";
+  if(active==="today") v.appendChild(renderToday());
+  if(active==="calendar") v.appendChild(renderCalendar());
+  if(active==="tasks") v.appendChild(renderTasks());
+  if(active==="meds") v.appendChild(renderMeds());
+  if(active==="habits") v.appendChild(renderHabits());
+  if(active==="journal") v.appendChild(renderJournal());
+  if(active==="health") v.appendChild(renderHealth());
+  if(active==="settings") v.appendChild(renderSettings());
+}
+document.getElementById("notifBtn").onclick=ensureNotifs;
+render();
+</script>
+</body>
+</html>
